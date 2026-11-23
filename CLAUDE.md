@@ -14,7 +14,7 @@ Mobilní PWA s postupy nastavení klimatizací podle výrobce (mazání adres, p
 - Nasazení: soubory do kořene repa → GitHub Pages; zvýšit `VERZE` v `index.html` i `CACHE` v `sw.js`.
 
 ## Sdílený Supabase projekt
-- Projekt `pqehuuamgecmdmrdhmza` sdílí Servis (VM73/Servis), Klima a Kuchařka.
+- Projekt `pqehuuamgecmdmrdhmza` sdílí Servis (VM73/Servis), Klima, Kalibrace a Oprávnění (Kuchařka se přesunula do projektu mtb-servis).
 - Přístup podle `profily.aplikace` (`klima`). Uživatel jen s `klima` **nesmí** vidět servisní záznamy – RLS kontroluje appku, ne jen `aktivni`.
 - Tabulky: `klima_vyrobci`, `klima_postupy` (politika ALL pro uživatele s přístupem `klima` – záměr, kolegové editují).
 
