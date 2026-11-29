@@ -1,7 +1,7 @@
 // Klima postupy – service worker
 // Appka se otevře i bez signálu (postupy z poslední synchronizace).
 // Při změně souborů zvyš číslo verze.
-const CACHE = "klima-v1";
+const CACHE = "klima-v2";
 const SOUBORY = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 const KNIHOVNA = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 

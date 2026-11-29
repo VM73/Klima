@@ -131,7 +131,7 @@ form textarea{resize:vertical;line-height:1.45}
 // =============================================================
 const SUPABASE_URL = "https://pqehuuamgecmdmrdhmza.supabase.co";
 const SUPABASE_KEY = "sb_publishable_6SgwttYu1LHUrAeInwv1Qw_chrfScN7";
-const VERZE = "1";
+const VERZE = "2";
 // =============================================================
 
 const app=document.getElementById('app');
@@ -165,6 +165,7 @@ const uloziste={
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY.trim(),{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:KLIC_RELACE,storage:uloziste,debug:LADENI}});
 
 let authZnamo=false,uzivatel=null,brands=[],procs=[],nacteno=false,offline=false;
+let pristup=null; // null = neověřeno, 'ok', 'bez' (schválený bez klima), 'ceka' (neschválený)
 const cached=LS.get('kp-cache',null);
 if(cached){brands=cached.brands||[];procs=cached.procs||[];}
 
@@ -177,6 +178,14 @@ async function nactiData(){
   if(nacitani)return nacitani;
   nacitani=(async()=>{
     try{
+      // přístup podle profily.aplikace – bez něj RLS vrátí prázdná data a ta nesmí přepsat offline zálohu
+      if(pristup!=='ok'){
+        const {data:pr,error:pe}=await sb.from('profily').select('aktivni,aplikace').eq('id',uzivatel.id).maybeSingle();
+        if(pe)throw pe;
+        pristup=!pr||!pr.aktivni?'ceka':(pr.aplikace||[]).includes('klima')?'ok':'bez';
+        log('přístup',pristup,pr&&pr.aplikace);
+        if(pristup!=='ok'){app.dataset.view='';return}
+      }
       const [v,p]=await Promise.all([
         sb.from('klima_vyrobci').select('id,nazev'),
         sb.from('klima_postupy').select('id,vyrobce_id,nazev,kroky,upozorneni,upraveno')
@@ -243,6 +252,7 @@ function fab(label,href){
 function render(){
   if(!authZnamo){app.dataset.view='';app.innerHTML='<header class="bar"><h1>Klima postupy</h1><p class="sub">Načítám…</p></header>';return}
   if(!uzivatel)return viewLogin();
+  if(pristup==='bez'||pristup==='ceka')return viewBezPristupu();
   const r=location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
   if(r[0]==='b'&&r[1])return viewBrand(r[1]);
   if(r[0]==='p'&&r[1])return viewProc(r[1]);
@@ -270,6 +280,20 @@ function viewLogin(){
     b.disabled=false;b.textContent='Přihlásit';
     if(error)err.textContent=/invalid/i.test(error.message)?'Špatný e-mail nebo heslo.':error.message;
   };
+}
+
+/* ---------- účet bez přístupu ---------- */
+function viewBezPristupu(){
+  if(app.dataset.view==='bez')return;
+  app.dataset.view='bez';fab();
+  const ceka=pristup==='ceka';
+  app.innerHTML=`<div class="login"><header class="bar"><h1>${ceka?'Účet čeká na schválení':'Účet nemá přístup ke Klima postupům'}</h1>
+    <p class="sub">${esc(uzivatel.email||'')}</p></header>
+    <p class="sub">${ceka?'Admin ho musí schválit v appce Servis (Nastavení → Uživatelé).':'Účet je schválený, ale nemá zapnutou aplikaci Klima. Požádej admina o přístup, nebo se odhlas a přihlas jiným účtem.'}</p>
+    <div class="actions"><button class="btn primary" type="button" id="zn">Zkusit znovu</button><button class="btn" type="button" id="lo">Odhlásit</button></div>
+    <p class="foot">verze ${VERZE}</p></div>`;
+  $('#zn').onclick=()=>{pristup=null;app.dataset.view='';render();nactiData()};
+  $('#lo').onclick=async()=>{await sb.auth.signOut()};
 }
 
 /* ---------- home ---------- */
@@ -501,6 +525,7 @@ sb.auth.onAuthStateChange((udalost,session)=>{
   const u=session?session.user:null;
   log('auth',udalost,u&&u.email);
   const zmena=(u&&u.id)!==(uzivatel&&uzivatel.id);
+  if(zmena)pristup=null;
   uzivatel=u;authZnamo=true;
   if(!u){app.dataset.view='';brands=[];procs=[];nacteno=false;try{localStorage.removeItem('kp-cache')}catch{}render();return}
   if(zmena){app.dataset.view='';render();setTimeout(nactiData,0)}

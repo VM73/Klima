@@ -33,7 +33,7 @@ Mobilní PWA s postupy nastavení klimatizací podle výrobce (mazání adres, p
 - RLS ověřit uživatelem jen s `klima` (nesmí vidět `zaznamy` ze Servisu).
 
 ## Stav
-- Verze 1.
+- Verze 2 (poslední: po přihlášení kontrola `profily.aplikace` – účet bez `klima` vidí „Účet nemá přístup ke Klima postupům“, neschválený „Účet čeká na schválení“; prázdná data pak nepřepíšou offline zálohu `kp-cache`).
 
 ## Supabase
 - Schéma (tabulky, RLS) a kód Edge Functions `klima` i `servis` jsou zálohované v repu **VM73/Servis** ve složce `supabase/` (sdílený projekt má jednu zálohu).
